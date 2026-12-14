@@ -1,34 +1,54 @@
+
 import streamlit as st
 
 from utils.prompts import create_study_prompt
 from utils.gemini import generate_study_pack
 
-# Page configuration
+
+# --------------------------------
+# 1. APPLICATION CONFIGURATION
+# --------------------------------
+
 st.set_page_config(
     page_title="AI Study Pack Generator",
     page_icon="📚",
     layout="wide"
 )
 
-# Application title
-st.title(" AI Study Pack Generator")
+st.title("AI Study Pack Generator")
 
 st.write(
     "Generate personalized study notes, "
     "flashcards, MCQs and summaries using AI."
 )
 
-# User input form
+
+# --------------------------------
+# 2. INPUT LIMITS
+# --------------------------------
+
+MAX_SUBJECT_LENGTH = 100
+MAX_TOPIC_LENGTH = 500
+MAX_MCQ_COUNT = 20
+
+
+# --------------------------------
+# 3. USER INPUT FORM
+# --------------------------------
+
 with st.form("study_form"):
 
     subject = st.text_input(
         "Enter Subject",
-        placeholder="e.g. Computer Science"
+        placeholder="e.g. Computer Science",
+        max_chars=MAX_SUBJECT_LENGTH
     )
 
-    topic = st.text_input(
+    topic = st.text_area(
         "Enter Topic",
-        placeholder="e.g. Python Functions"
+        placeholder="e.g. Python Functions",
+        max_chars=MAX_TOPIC_LENGTH,
+        height=100
     )
 
     level = st.selectbox(
@@ -49,7 +69,7 @@ with st.form("study_form"):
     mcq_count = st.slider(
         "Number of MCQs",
         min_value=5,
-        max_value=20,
+        max_value=MAX_MCQ_COUNT,
         value=10
     )
 
@@ -57,15 +77,46 @@ with st.form("study_form"):
         "Generate Study Pack"
     )
 
-# Generate study pack
+
+# --------------------------------
+# 4. INPUT VALIDATION
+# --------------------------------
+
 if generate_button:
 
-    if not subject.strip() or not topic.strip():
-        st.warning("Please enter subject and topic.")
+    # Remove unnecessary spaces
+    subject = subject.strip()
+    topic = topic.strip()
+
+    # Check empty subject
+    if not subject:
+
+        st.warning("Please enter a subject.")
+
+    # Check empty topic
+    elif not topic:
+
+        st.warning("Please enter a topic.")
+
+    # Check subject length
+    elif len(subject) > MAX_SUBJECT_LENGTH:
+
+        st.error("Subject is too long.")
+
+    # Check topic length
+    elif len(topic) > MAX_TOPIC_LENGTH:
+
+        st.error("Topic is too long.")
+
+    # Check MCQ limit
+    elif not 5 <= mcq_count <= MAX_MCQ_COUNT:
+
+        st.error("MCQ count must be between 5 and 20.")
 
     else:
 
         try:
+
             # Get API key
             api_key = st.secrets["GEMINI_API_KEY"]
 
@@ -79,26 +130,45 @@ if generate_button:
                 mcq_count
             )
 
-            # Generate response
-            with st.spinner("Generating your study pack..."):
+            # Generate study pack
+            with st.spinner(
+                "Generating your study pack..."
+            ):
 
                 result = generate_study_pack(
                     api_key,
                     prompt
                 )
 
-            # Display response
-            st.success("Your study pack is ready!")
+            # Display result
+            if result:
 
-            st.markdown(result)
+                st.success(
+                    "Your study pack is ready!"
+                )
 
-            # Download generated study pack
-            st.download_button(
-                label="Download Study Pack",
-                data=result,
-                file_name="study_pack.md",
-                mime="text/markdown"
-            )
+                st.markdown(result)
+
+                # Download study pack
+                st.download_button(
+                    label="Download Study Pack",
+                    data=result,
+                    file_name="study_pack.md",
+                    mime="text/markdown"
+                )
+
+            else:
+
+                st.warning(
+                    "Gemini returned an empty response. "
+                    "Please try again."
+                )
 
         except Exception as e:
-            st.error(f"Something went wrong: {e}")
+
+            print(f"Generation error: {e}")
+
+            st.error(
+                "Something went wrong while generating "
+                "your study pack. Please try again."
+            )

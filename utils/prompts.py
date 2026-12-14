@@ -54,7 +54,11 @@ def create_study_prompt(
     - Keep the explanations educational and accurate.
     - Use Markdown formatting.
     - Do not skip any section.
-    - Don't use emojis. Make sure everything is plagiarism free, and not looks like AI has generated it.
+    - Don't use emojis. Make sure it's not looks like AI has generated it.
+    - Keep the study pack concise and useful.
+    - Avoid unnecessary repetition.
+    - Do not generate excessively long explanations.
+    - Respect the requested number of MCQs.
     """
 
     return prompt
